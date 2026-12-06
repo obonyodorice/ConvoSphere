@@ -1,0 +1,77 @@
+{% extends 'base.html' %}
+{% block title %}{{ community.name }}{% endblock %}
+{% block content %}
+<div class="container">
+
+  <section class="comm-hero {{ community.tone }} fade-up"><div class="inner d-flex flex-wrap gap-3 align-items-center">
+    <div class="comm-icon"><i class="bi {{ community.icon }}"></i></div>
+    <div class="flex-grow-1">
+      <span class="tag">{{ community.get_category_display }}</span>
+      <h1 class="h2 mb-1">{{ community.name }}</h1>
+      <p class="mb-2" style="max-width:640px;color:#e3e5ff">{{ community.description }}</p>
+      <span class="pill me-1"><i class="bi bi-people-fill"></i> {{ community.num }} members</span>
+      <span class="pill"><span class="dot"></span> {{ community.online }} online</span>
+    </div>
+    <div>
+      {% if is_member %}
+        {% if community.created_by == user %}<span class="pill">👑 You own this</span>
+        {% else %}<form method="post" action="{% url 'community_leave' community.id %}">{% csrf_token %}<button class="btn btn-ghost">Leave</button></form>{% endif %}
+      {% else %}
+        <form method="post" action="{% url 'community_join' community.id %}">{% csrf_token %}<button class="btn btn-light btn-lg">Join community</button></form>
+      {% endif %}
+    </div>
+  </div></section>
+
+  <div class="row g-4 mt-1">
+    <!-- feed -->
+    <div class="col-lg-8">
+      {% if is_member %}
+      <div class="card post-card">
+        <form method="post">{% csrf_token %}
+          {% include 'includes/form_fields.html' %}
+          <button class="btn btn-brand">Post discussion</button>
+        </form>
+      </div>
+      {% else %}
+      <div class="empty mb-3">Join <strong>{{ community.name }}</strong> to start discussions and reply. 💬</div>
+      {% endif %}
+
+      {% for post in posts %}
+      <div class="card post-card">
+        <div class="d-flex align-items-center gap-2 mb-2">
+          {% include 'includes/avatar.html' with u=post.author size='avatar-sm' %}
+          <div class="lh-sm flex-grow-1"><a href="{% url 'profile' post.author.username %}" class="fw-semibold text-white">{{ post.author.display_name }}</a>
+            <div><small class="text-muted">{{ post.created_at|timesince }} ago</small></div></div>
+          {% if post.author == user or community.created_by == user %}
+          <form method="post" action="{% url 'community_post_delete' post.id %}">{% csrf_token %}<button class="btn btn-sm btn-ghost" title="Delete"><i class="bi bi-trash"></i></button></form>
+          {% endif %}
+        </div>
+        <h5 class="mb-1">{{ post.title }}</h5>
+        <p class="mb-0" style="color:#c3c7ee">{{ post.content|linebreaksbr }}</p>
+      </div>
+      {% empty %}<div class="empty">No discussions yet. Be the first to start one!</div>{% endfor %}
+    </div>
+
+    <!-- side -->
+    <div class="col-lg-4">
+      <div class="panel-card mb-3">
+        <div class="panel-head"><i class="bi bi-info-circle-fill"></i> About</div>
+        <div class="p-3 small">
+          <p class="mb-2"><i class="bi bi-person-fill text-brand"></i> Created by <a href="{% url 'profile' community.created_by.username %}">{{ community.created_by.display_name }}</a></p>
+          <p class="mb-0"><i class="bi bi-calendar3 text-brand"></i> Since {{ community.created_at|date:"F Y" }}</p>
+        </div>
+      </div>
+      <div class="panel-card">
+        <div class="panel-head"><i class="bi bi-people-fill"></i> Members</div>
+        {% for m in members %}
+        <a href="{% url 'profile' m.username %}" class="row-item text-white">
+          {% include 'includes/avatar.html' with u=m size='avatar-sm' %}
+          <div class="flex-grow-1 lh-sm"><div class="fw-semibold">{{ m.display_name }}</div><small class="text-muted">@{{ m.username }}</small></div>
+          {% if m.is_online %}<span class="dot"></span>{% endif %}
+        </a>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

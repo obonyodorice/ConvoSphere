@@ -1,0 +1,48 @@
+{% extends 'base.html' %}
+{% block title %}Communities{% endblock %}
+{% block content %}
+<div class="container">
+
+  <section class="members-hero fade-up">
+    <span class="eyebrow"><i class="bi bi-diagram-3-fill"></i> COMMUNITIES</span>
+    <h1>Find your <span class="grad-text">community</span></h1>
+    <p class="text-muted mb-0">Join groups that match what you're into, or start your own.</p>
+    <form method="get" class="search-pill">
+      <div class="field"><i class="bi bi-search"></i><input name="q" value="{{ q }}" placeholder="Search communities…"></div>
+      {% if cat %}<input type="hidden" name="cat" value="{{ cat }}">{% endif %}
+      <button class="btn btn-brand">Search</button>
+      <a href="{% url 'community_create' %}" class="btn btn-ghost"><i class="bi bi-plus-lg"></i> New</a>
+    </form>
+    <div class="filter-chips">
+      <a href="{% url 'community_list' %}" class="{% if not cat and not mine and not q %}on{% endif %}">All</a>
+      <a href="?mine=1" class="{% if mine %}on{% endif %}">My communities</a>
+      {% for key, label in categories %}<a href="?cat={{ key }}" class="{% if cat == key %}on{% endif %}">{{ label }}</a>{% endfor %}
+    </div>
+  </section>
+
+  <div class="sec-head"><div><h5>{{ communities|length }} communit{{ communities|length|pluralize:"y,ies" }}</h5><small>Out of {{ total }} on ConvoSphere</small></div></div>
+
+  <div class="row g-3">
+    {% for c in communities %}
+    <div class="col-sm-6 col-lg-4 col-xl-3"><div class="community {{ c.tone }}">
+      <div class="community-top"><i class="bi {{ c.icon }} big"></i><span class="community-badge"><i class="bi {{ c.icon }}"></i></span></div>
+      <div class="community-body">
+        <div><span class="tag">{{ c.get_category_display }}</span></div>
+        <h6 class="mb-1"><a href="{% url 'community_detail' c.id %}" class="text-white">{{ c.name }}</a></h6>
+        <p>{{ c.description|truncatewords:14 }}</p>
+        <div class="community-foot">
+          <span><i class="bi bi-people-fill"></i> {{ c.num }} &middot; <span class="dot"></span> {{ c.online }}</span>
+          {% if c.id in joined_ids %}
+            <a href="{% url 'community_detail' c.id %}" class="btn btn-ghost btn-sm">Open</a>
+          {% else %}
+            <form method="post" action="{% url 'community_join' c.id %}">{% csrf_token %}<input type="hidden" name="from" value="list"><button class="btn btn-brand btn-sm">Join</button></form>
+          {% endif %}
+        </div>
+      </div>
+    </div></div>
+    {% empty %}
+    <div class="col-12"><div class="empty">No communities match that. <a href="{% url 'community_create' %}">Start one yourself!</a> 🚀</div></div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}
