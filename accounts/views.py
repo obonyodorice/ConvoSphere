@@ -4,7 +4,7 @@ from django.contrib import messages
 from django.contrib.auth import login, logout
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
-from django.db.models import Q
+from django.db.models import Count, Q
 from django.shortcuts import render, redirect, get_object_or_404
 from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
@@ -61,12 +61,16 @@ def user_logout(request):
 @login_required
 def dashboard(request):
     now = timezone.now()
+    groups = DiscussionGroup.objects.annotate(
+        num=Count('members'), online=Count('members', filter=Q(members__is_online=True))
+    ).order_by('-num')
     return render(request, 'accounts/dashboard.html', {
-        'my_groups': request.user.discussion_groups.all()[:5],
-        'my_events': request.user.attending_events.filter(event_date__gte=now)[:5],
-        'upcoming_events': Event.objects.filter(event_date__gte=now)[:4],
-        'recent_posts': ForumPost.objects.select_related('author', 'category')[:5],
-        'suggested': User.objects.exclude(pk=request.user.pk).order_by('-date_joined')[:5],
+        'featured': groups[:2],
+        'popular': groups[2:6],
+        'my_groups': request.user.discussion_groups.all()[:6],
+        'upcoming_events': Event.objects.filter(event_date__gte=now)[:3],
+        'new_members': User.objects.exclude(pk=request.user.pk).order_by('-date_joined')[:4],
+        'activity': ForumPost.objects.select_related('author', 'category')[:4],
         'groups_count': request.user.discussion_groups.count(),
         'events_count': request.user.attending_events.filter(event_date__gte=now).count(),
         'posts_count': ForumPost.objects.filter(author=request.user).count(),
